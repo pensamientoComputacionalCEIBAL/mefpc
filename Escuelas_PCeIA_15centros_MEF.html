@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escuelas PC e IA · cercanía al MEF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --rojo:#E30613; --rojo-osc:#B00410; --tinta:#1A1A1E; --gris:#5B5F66;
+  --linea:#E4E6EA; --fondo:#F6F7F9; --panel:#FFFFFF;
+  --q5:#2E8B57; --q4:#E0A000; --azul:#0057B8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Roboto',sans-serif;color:var(--tinta);background:var(--fondo);font-size:14px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+
+header{background:var(--panel);border-bottom:3px solid var(--rojo)}
+.head-inner{display:flex;align-items:center;gap:18px;padding:18px 20px;max-width:1280px;margin:0 auto}
+.mark{width:44px;height:44px;border-radius:9px;background:var(--rojo);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;flex:0 0 auto;letter-spacing:.5px}
+h1{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.sub{font-size:12.5px;color:var(--gris);font-weight:400;margin-top:2px}
+
+.stats{display:flex;gap:10px;flex-wrap:wrap;padding:16px 0 4px}
+.stat{background:var(--panel);border:1px solid var(--linea);border-radius:10px;padding:11px 15px;min-width:120px}
+.stat .n{font-size:22px;font-weight:700;font-family:'Roboto Mono',monospace}
+.stat .l{font-size:11px;color:var(--gris);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
+.stat.acc .n{color:var(--rojo)}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 0}
+.toolbar input,.toolbar select{font-family:inherit;font-size:13px;padding:9px 12px;border:1px solid var(--linea);border-radius:8px;background:var(--panel);color:var(--tinta)}
+.toolbar input{flex:1;min-width:180px}
+.toolbar input:focus,.toolbar select:focus{outline:2px solid var(--rojo);outline-offset:-1px;border-color:var(--rojo)}
+.clr{cursor:pointer;border:none;background:var(--tinta);color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;font-weight:500}
+.clr:hover{background:#000}
+
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding-bottom:40px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+#map{height:560px;border-radius:12px;border:1px solid var(--linea);position:sticky;top:16px}
+@media(max-width:900px){#map{height:360px;position:relative;top:0}}
+
+.list{display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;padding-right:4px}
+@media(max-width:900px){.list{max-height:none}}
+.card{background:var(--panel);border:1px solid var(--linea);border-left:4px solid var(--linea);border-radius:10px;padding:13px 15px;cursor:pointer;transition:box-shadow .15s,transform .05s}
+.card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.card.active{border-left-color:var(--rojo);box-shadow:0 4px 20px rgba(227,6,19,.14)}
+.card.q5{border-left-color:var(--q5)} .card.q4{border-left-color:var(--q4)}
+.card.active.q5,.card.active.q4{border-left-color:var(--rojo)}
+.c-top{display:flex;align-items:baseline;gap:9px;margin-bottom:3px}
+.num{font-family:'Roboto Mono',monospace;font-weight:500;background:var(--tinta);color:#fff;font-size:12px;padding:2px 8px;border-radius:5px}
+.nom{font-weight:700;font-size:14.5px;flex:1;min-width:0}
+.time{font-family:'Roboto Mono',monospace;font-weight:500;font-size:15px;color:var(--rojo)}
+.time small{font-size:10px;color:var(--gris);font-weight:400}
+.c-meta{font-size:12.5px;color:var(--gris);margin-bottom:7px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:11px;padding:2px 9px;border-radius:20px;background:var(--fondo);border:1px solid var(--linea);color:var(--tinta)}
+.chip.q{font-weight:600;color:#fff;border:none}
+.chip.q5{background:var(--q5)} .chip.q4{background:var(--q4)}
+.reco{font-size:12px;color:var(--gris);border-top:1px dashed var(--linea);padding-top:7px;line-height:1.45}
+.c-foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px}
+.tel{font-family:'Roboto Mono',monospace;color:var(--azul);text-decoration:none;font-weight:500}
+.tel:hover{text-decoration:underline}
+.empty{text-align:center;color:var(--gris);padding:40px 10px;font-size:13px}
+
+.leaflet-popup-content{font-family:'Roboto',sans-serif;margin:11px 13px;line-height:1.5}
+.pop-nom{font-weight:700;font-size:14px;margin-bottom:2px}
+.pop-row{font-size:12px;color:var(--gris)}
+.pop-t{font-family:'Roboto Mono',monospace;color:var(--rojo);font-weight:500}
+.pin{background:var(--rojo);width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.pin span{transform:rotate(45deg);color:#fff;font-size:10px;font-weight:700;font-family:'Roboto Mono',monospace}
+.pin.q5{background:var(--q5)} .pin.q4{background:var(--q4)}
+.pin.mef{background:var(--tinta);width:30px;height:30px}
+foot,.foot{display:block;color:var(--gris);font-size:11.5px;padding:18px 0 30px;line-height:1.6;border-top:1px solid var(--linea)}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="mark">PC<br></div>
+    <div>
+      <h1>Escuelas del programa PC e IA &middot; cercanía al MEF</h1>
+      <div class="sub">15 centros de quintil 4&ndash;5 a menos de 30 min en auto desde el Ministerio de Economía y Finanzas (Paraguay 1429)</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Buscar por nombre, dirección o barrio…" aria-label="Buscar">
+    <select id="fturno" aria-label="Filtrar por turno"><option value="">Todos los turnos</option></select>
+    <select id="ftipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
+    <select id="fbarrio" aria-label="Filtrar por barrio"><option value="">Todos los barrios</option></select>
+    <select id="orden" aria-label="Ordenar">
+      <option value="t">Ordenar: más cercanas</option>
+      <option value="tdesc">Ordenar: más lejanas</option>
+      <option value="nombre">Ordenar: nombre (A-Z)</option>
+      <option value="nesc">Ordenar: N° de escuela</option>
+    </select>
+    <button class="clr" id="clr">Limpiar</button>
+  </div>
+
+  <div class="layout">
+    <div id="map"></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="foot">
+    Origen del trayecto: MEF, Paraguay 1429, Montevideo. Direcciones, teléfono, tipo y turno según la Nomenclatura de Educación Pública de ANEP (abril 2026); quintil según el listado del programa.
+    El <b>tiempo</b> es una estimación a partir de la distancia con un factor de tránsito urbano medio (~3,4 min/km): en hora pico puede sumar 5&ndash;10 min, sobre todo en el eje 18 de Julio / 8 de Octubre. No incluye escuelas de educación especial.
+  </div>
+</div>
+
+<script>
+const DATA = [{"nesc": 269, "nombre": "Mtro. Julio Castro", "calle": "Colonia 1194", "barrio": "Centro", "quintil": 5, "tipo": "Urbana Común", "turno": "Mañana", "tel": "(02) 9007046", "dist": 0.22, "t": 1, "lat": -34.9053019, "lng": -56.1905951, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 8, "nombre": "Republica De Haiti", "calle": "Paraguay 1182", "barrio": "Barrio Sur", "quintil": 4, "tipo": "Urbana Común", "turno": "Doble", "tel": "(02) 9007712", "dist": 0.47, "t": 2, "lat": -34.9090916, "lng": -56.1920547, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 6, "nombre": "Estados Unidos De America", "calle": "Uruguay 1467", "barrio": "Cordon", "quintil": 5, "tipo": "Urbana Común", "turno": "Doble", "tel": "(02) 4082502", "dist": 0.75, "t": 3, "lat": -34.9024125, "lng": -56.1853509, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 94, "nombre": "Jose Roger Balet", "calle": "Durazno 1331", "barrio": "Barrio Sur", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9032341", "dist": 0.8, "t": 3, "lat": -34.9101969, "lng": -56.1868748, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 131, "nombre": "Republica De Chile", "calle": "Maldonado 773", "barrio": "Barrio Sur", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9005918", "dist": 0.84, "t": 3, "lat": -34.9101331, "lng": -56.1995821, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 31, "nombre": "Grupo Escolar Jacobo Varela", "calle": "Piedra  Alta 1882", "barrio": "Aguada", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9243904", "dist": 1.16, "t": 4, "lat": -34.8963228, "lng": -56.1858421, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 5, "nombre": "Jose Pedro Varela", "calle": "Guayabos 1741", "barrio": "Cordon", "quintil": 5, "tipo": "Urbana Común", "turno": "Doble", "tel": "(02) 4086268", "dist": 1.35, "t": 5, "lat": -34.9037324, "lng": -56.178242, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 16, "nombre": "Suecia", "calle": "Gaboto 970", "barrio": "Palermo", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 4186660", "dist": 1.66, "t": 6, "lat": -34.9118553, "lng": -56.1767821, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 65, "nombre": "Portugal", "calle": "Sarandi 207", "barrio": "Ciudad Vieja", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9155027", "dist": 1.69, "t": 6, "lat": -34.9091794, "lng": -56.2107169, "reco": "Muy cercana: pocas cuadras del MEF, trayecto directo sin avenidas complejas."}, {"nesc": 10, "nombre": "Republica De El Salvador", "calle": "Av. Gral. San Martin 2211", "barrio": "Aguada", "quintil": 5, "tipo": "Habilitada de Práctica", "turno": "Doble", "tel": "(02) 2098997", "dist": 2.21, "t": 7, "lat": -34.885543, "lng": -56.1876436, "reco": "Cercana: Aguada a corta distancia por Cordón/Centro; rápido salvo hora pico."}, {"nesc": 41, "nombre": "Republica De Ecuador", "calle": "Angel Floro Costa 1573", "barrio": "Aguada", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9290599", "dist": 1.95, "t": 7, "lat": -34.8890266, "lng": -56.1839368, "reco": "Cercana: Aguada a corta distancia por Cordón/Centro; rápido salvo hora pico."}, {"nesc": 70, "nombre": "Jose Batlle Y Ordoñez", "calle": "Cuareim 2380", "barrio": "Aguada", "quintil": 5, "tipo": "Tiempo Completo", "turno": "Completo", "tel": "(02) 9243322", "dist": 2.05, "t": 7, "lat": -34.8864986, "lng": -56.1922061, "reco": "Cercana: Aguada a corta distancia por Cordón/Centro; rápido salvo hora pico."}, {"nesc": 3, "nombre": "Francia", "calle": "Echeverria 588", "barrio": "Punta Carretas", "quintil": 5, "tipo": "Práctica", "turno": "Tarde", "tel": "(02) 7105211", "dist": 3.19, "t": 11, "lat": -34.916125, "lng": -56.1607009, "reco": "Cercana: Punta Carretas a corta distancia por Cordón/Centro; rápido salvo hora pico."}, {"nesc": 39, "nombre": "Grecia", "calle": "Jose Ellauri 603", "barrio": "Punta Carretas", "quintil": 5, "tipo": "Urbana Común", "turno": "Tarde", "tel": "(02) 7100055", "dist": 3.69, "t": 12, "lat": -34.9195668, "lng": -56.1566219, "reco": "Cercana: Punta Carretas a corta distancia por Cordón/Centro; rápido salvo hora pico."}, {"nesc": 273, "nombre": "Esc. Dardo Ortiz", "calle": "Jose Ellauri 603", "barrio": "Punta Carretas", "quintil": 5, "tipo": "Urbana Común", "turno": "Mañana", "tel": "(02) 7100055", "dist": 3.69, "t": 12, "lat": -34.9195668, "lng": -56.1566219, "reco": "Cercana: Punta Carretas a corta distancia por Cordón/Centro; rápido salvo hora pico."}];
+const MEF = {lat:-34.904957, lng:-56.192925};
+
+const map = L.map('map',{scrollWheelZoom:false}).setView([-34.905,-56.185],14);
+map.on('click',()=>map.scrollWheelZoom.enable());
+L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png',{
+  attribution:'&copy; OpenStreetMap, &copy; CARTO', maxZoom:19, subdomains:'abcd'
+}).addTo(map);
+
+function pinIcon(cls,label){return L.divIcon({className:'',html:`<div class="pin ${cls}"><span>${label}</span></div>`,iconSize:[26,26],iconAnchor:[13,26],popupAnchor:[0,-24]});}
+
+L.marker([MEF.lat,MEF.lng],{icon:L.divIcon({className:'',html:'<div class="pin mef"><span>MEF</span></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]}),zIndexOffset:1000})
+ .addTo(map).bindPopup('<div class="pop-nom">MEF &middot; origen</div><div class="pop-row">Ministerio de Economía y Finanzas<br>Paraguay 1429</div>');
+
+const markers={};
+DATA.forEach(d=>{
+  const m=L.marker([d.lat,d.lng],{icon:pinIcon('q'+d.quintil,d.nesc)}).addTo(map);
+  m.bindPopup(`<div class="pop-nom">${d.nombre}</div>
+    <div class="pop-row">Esc. N° ${d.nesc} &middot; ${d.calle}</div>
+    <div class="pop-row">${d.barrio} &middot; Q${d.quintil} &middot; ${d.tipo}</div>
+    <div class="pop-row">Turno ${d.turno} &middot; Tel. ${d.tel}</div>
+    <div class="pop-row" style="margin-top:4px"><span class="pop-t">~${d.t} min</span> &middot; ${d.dist} km del MEF</div>`);
+  m.on('click',()=>selectCard(d.nesc));
+  markers[d.nesc]=m;
+});
+
+// poblar selects
+const uniq=(k)=>[...new Set(DATA.map(d=>d[k]))].sort();
+uniq('turno').forEach(v=>fturno.add(new Option(v,v)));
+uniq('tipo').forEach(v=>ftipo.add(new Option(v,v)));
+uniq('barrio').forEach(v=>fbarrio.add(new Option(v,v)));
+
+const listEl=document.getElementById('list');
+const q=document.getElementById('q');
+const els={fturno,ftipo,fbarrio,orden:document.getElementById('orden')};
+let activeN=null;
+
+function current(){
+  let r=DATA.filter(d=>{
+    const s=q.value.trim().toLowerCase();
+    const okS=!s || (d.nombre+' '+d.calle+' '+d.barrio+' '+d.nesc).toLowerCase().includes(s);
+    return okS && (!els.fturno.value||d.turno===els.fturno.value)
+      && (!els.ftipo.value||d.tipo===els.ftipo.value)
+      && (!els.fbarrio.value||d.barrio===els.fbarrio.value);
+  });
+  const o=els.orden.value;
+  r.sort((a,b)=> o==='t'?a.t-b.t : o==='tdesc'?b.t-a.t : o==='nombre'?a.nombre.localeCompare(b.nombre) : a.nesc-b.nesc);
+  return r;
+}
+
+function render(){
+  const rows=current();
+  document.getElementById('stats').innerHTML=`
+    <div class="stat acc"><div class="n">${rows.length}</div><div class="l">Centros mostrados</div></div>
+    <div class="stat"><div class="n">${rows.length?Math.min(...rows.map(r=>r.t)):'—'}<small style="font-size:12px"> min</small></div><div class="l">Más cercana</div></div>
+    <div class="stat"><div class="n">${rows.length?Math.max(...rows.map(r=>r.t)):'—'}<small style="font-size:12px"> min</small></div><div class="l">Más lejana</div></div>
+    <div class="stat"><div class="n">${rows.filter(r=>r.quintil===5).length}/${rows.filter(r=>r.quintil===4).length}</div><div class="l">Q5 / Q4</div></div>`;
+  if(!rows.length){listEl.innerHTML='<div class="empty">No hay centros que coincidan con los filtros.</div>';return;}
+  listEl.innerHTML=rows.map(d=>`
+    <div class="card q${d.quintil} ${d.nesc===activeN?'active':''}" data-n="${d.nesc}">
+      <div class="c-top"><span class="num">${d.nesc}</span><span class="nom">${d.nombre}</span>
+        <span class="time">~${d.t}<small> min</small></span></div>
+      <div class="c-meta">${d.calle} &middot; ${d.barrio} &middot; ${d.dist} km</div>
+      <div class="chips">
+        <span class="chip q q${d.quintil}">Quintil ${d.quintil}</span>
+        <span class="chip">${d.tipo}</span>
+        <span class="chip">Turno ${d.turno}</span>
+      </div>
+      <div class="c-foot"><a class="tel" href="tel:0${d.tel.replace(/\D/g,'')}">☏ ${d.tel}</a></div>
+      <div class="reco">${d.reco}</div>
+    </div>`).join('');
+  [...listEl.querySelectorAll('.card')].forEach(c=>c.onclick=()=>selectCard(+c.dataset.n));
+}
+
+function selectCard(n){
+  activeN=n; render();
+  const d=DATA.find(x=>x.nesc===n);
+  map.setView([d.lat,d.lng],15,{animate:true});
+  markers[n].openPopup();
+  const card=listEl.querySelector(`.card[data-n="${n}"]`);
+  if(card) card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+[q,els.fturno,els.ftipo,els.fbarrio,els.orden].forEach(e=>e.addEventListener('input',()=>{activeN=null;render();}));
+document.getElementById('clr').onclick=()=>{q.value='';els.fturno.value='';els.ftipo.value='';els.fbarrio.value='';els.orden.value='t';activeN=null;render();};
+render();
+</script>
+</body>
+</html>
